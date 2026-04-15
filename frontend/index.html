@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Acoustic Wall Web</title>
+    <style>
+      :root {
+        --bg-1: #040915;
+        --bg-2: #0b1730;
+        --card: rgba(10, 20, 40, 0.74);
+        --card-border: rgba(34, 211, 238, 0.25);
+        --text-main: #f8fafc;
+        --text-muted: #9aa9c8;
+        --accent: #1d9bf0;
+        --accent-2: #22d3ee;
+        --danger: #ff4d5d;
+        --danger-glow: rgba(255, 77, 93, 0.35);
+        --success: #4ade80;
+        --track: rgba(55, 90, 140, 0.55);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: Inter, Segoe UI, Roboto, Arial, sans-serif;
+        background:
+          radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.2), transparent 30%),
+          radial-gradient(circle at 84% 14%, rgba(29, 155, 240, 0.25), transparent 34%),
+          linear-gradient(145deg, var(--bg-1), var(--bg-2));
+        color: var(--text-main);
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 28px 16px;
+        overflow: hidden;
+      }
+
+      body::before {
+        content: "";
+        position: fixed;
+        inset: -120px;
+        background-image:
+          linear-gradient(rgba(34, 211, 238, 0.08) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(34, 211, 238, 0.08) 1px, transparent 1px);
+        background-size: 48px 48px, 48px 48px;
+        mask-image: radial-gradient(circle at center, black 30%, transparent 85%);
+        pointer-events: none;
+        animation: drift 22s linear infinite;
+      }
+
+      body::after {
+        content: "";
+        position: fixed;
+        width: 620px;
+        height: 620px;
+        background:
+          radial-gradient(circle at center, rgba(29, 155, 240, 0.2) 0%, rgba(29, 155, 240, 0.02) 58%, transparent 70%);
+        filter: blur(14px);
+        border-radius: 50%;
+        inset: 50% auto auto 50%;
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+      }
+
+      .card {
+        width: min(680px, 95vw);
+        background: var(--card);
+        border: 1px solid var(--card-border);
+        backdrop-filter: blur(10px);
+        border-radius: 16px;
+        padding: 26px;
+        box-shadow:
+          0 24px 50px rgba(0, 0, 0, 0.5),
+          inset 0 1px 0 rgba(255, 255, 255, 0.1),
+          inset 0 0 0 1px rgba(34, 211, 238, 0.08);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .card::before,
+      .card::after {
+        content: "";
+        position: absolute;
+        inset: 8px;
+        border: 1px solid rgba(34, 211, 238, 0.14);
+        border-radius: 12px;
+        pointer-events: none;
+      }
+
+      .card::after {
+        inset: 0;
+        border: 1px solid rgba(96, 165, 250, 0.18);
+        border-radius: 16px;
+        box-shadow: inset 0 0 30px rgba(34, 211, 238, 0.07);
+      }
+
+      .titleRow {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(1.3rem, 2vw + 0.8rem, 1.9rem);
+        letter-spacing: 0.4px;
+        color: #ffffff;
+        text-shadow: 0 0 12px rgba(255, 255, 255, 0.08);
+      }
+
+      .chip {
+        padding: 7px 12px 7px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        color: #dbeafe;
+        border: 1px solid rgba(125, 211, 252, 0.38);
+        background:
+          linear-gradient(105deg, rgba(37, 99, 235, 0.3), rgba(34, 211, 238, 0.2)),
+          rgba(56, 189, 248, 0.12);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .chip::before {
+        content: "";
+        width: 10px;
+        height: 12px;
+        border: 2px solid #a5f3fc;
+        border-top-left-radius: 5px;
+        border-top-right-radius: 5px;
+        border-bottom-left-radius: 3px;
+        border-bottom-right-radius: 3px;
+        box-shadow: inset 0 0 0 1px rgba(6, 182, 212, 0.45), 0 0 10px rgba(34, 211, 238, 0.5);
+        animation: lock-rotate 2.2s linear infinite;
+      }
+
+      .chip::after {
+        content: "";
+        position: absolute;
+        inset: -2px;
+        background: linear-gradient(110deg, transparent 0%, rgba(125, 211, 252, 0.35) 45%, transparent 85%);
+        transform: translateX(-120%);
+        animation: scan 3.4s ease-in-out infinite;
+      }
+
+      #status {
+        font-size: clamp(1.25rem, 1.1vw + 0.9rem, 1.65rem);
+        font-weight: 700;
+        margin: 6px 0 22px;
+        padding: 20px 14px 22px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 77, 93, 0.35);
+        background:
+          linear-gradient(to right, rgba(255, 77, 93, 0.06), rgba(255, 77, 93, 0.12), rgba(255, 77, 93, 0.06)),
+          rgba(15, 23, 42, 0.55);
+        text-align: center;
+        letter-spacing: 0.4px;
+        position: relative;
+        box-shadow: 0 0 20px rgba(255, 77, 93, 0.15), inset 0 0 22px rgba(255, 77, 93, 0.08);
+      }
+
+      #status::before,
+      #status::after {
+        content: "A-09  SEC-LOCK  00.00";
+        position: absolute;
+        top: 4px;
+        font-size: 9px;
+        color: rgba(248, 113, 113, 0.85);
+        letter-spacing: 1px;
+        max-width: calc(50% - 12px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: clip;
+      }
+
+      #status::before {
+        left: 8px;
+      }
+
+      #status::after {
+        content: "RT-SCAN  AUTH";
+        right: 8px;
+      }
+
+      .reticle {
+        position: relative;
+      }
+
+      .reticle::before,
+      .reticle::after {
+        content: "";
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        border: 2px solid rgba(255, 77, 93, 0.7);
+      }
+
+      .reticle::before {
+        left: -4px;
+        top: -4px;
+        border-right: 0;
+        border-bottom: 0;
+      }
+
+      .reticle::after {
+        right: -4px;
+        bottom: -4px;
+        border-left: 0;
+        border-top: 0;
+      }
+
+      .spectrum {
+        position: relative;
+        height: 30px;
+        margin: -10px 0 16px;
+        border-radius: 8px;
+        border: 1px solid rgba(34, 211, 238, 0.35);
+        background:
+          linear-gradient(to bottom, rgba(8, 47, 73, 0.42), rgba(15, 23, 42, 0.24)),
+          repeating-linear-gradient(
+            to right,
+            rgba(34, 211, 238, 0.18) 0,
+            rgba(34, 211, 238, 0.18) 1px,
+            transparent 1px,
+            transparent 14px
+          );
+        overflow: hidden;
+        box-shadow: inset 0 0 18px rgba(34, 211, 238, 0.12);
+      }
+
+      .spectrum::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 2px;
+        transform: translateY(-50%);
+        background: linear-gradient(90deg, rgba(34, 211, 238, 0.35), #22d3ee 30%, #67e8f9 70%, rgba(34, 211, 238, 0.35));
+        box-shadow: 0 0 12px rgba(34, 211, 238, 0.8);
+        animation: flat-pulse 2.8s ease-in-out infinite;
+      }
+
+      .spectrum::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(105deg, transparent 0%, rgba(103, 232, 249, 0.2) 45%, transparent 75%);
+        transform: translateX(-120%);
+        animation: spectrum-scan 3.2s ease-in-out infinite;
+      }
+
+      .muted {
+        color: var(--danger);
+        text-shadow: 0 0 10px var(--danger-glow);
+      }
+
+      .active {
+        color: var(--success);
+      }
+
+      .row {
+        margin: 16px 0;
+      }
+
+      .labelLine {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+
+      .labelText {
+        color: var(--text-main);
+        font-size: 13px;
+        text-transform: uppercase;
+        letter-spacing: 0.85px;
+      }
+
+      .valueText {
+        color: var(--accent-2);
+        font-weight: 700;
+        font-size: 14px;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        -webkit-appearance: none;
+        appearance: none;
+        height: 22px;
+        background:
+          linear-gradient(var(--track), var(--track)) center / 100% 6px no-repeat,
+          repeating-linear-gradient(
+            to right,
+            rgba(125, 211, 252, 0.18) 0,
+            rgba(125, 211, 252, 0.18) 1px,
+            transparent 1px,
+            transparent 12px
+          );
+        border-radius: 8px;
+        border: 1px solid rgba(125, 211, 252, 0.26);
+        box-shadow: inset 0 0 10px rgba(34, 211, 238, 0.12);
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2px solid #c8f7ff;
+        background: radial-gradient(circle, #8be9ff 0%, #1d9bf0 70%);
+        box-shadow: 0 0 14px rgba(34, 211, 238, 0.65);
+      }
+
+      input[type="range"]::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2px solid #c8f7ff;
+        background: radial-gradient(circle, #8be9ff 0%, #1d9bf0 70%);
+        box-shadow: 0 0 14px rgba(34, 211, 238, 0.65);
+      }
+
+      .rangeWrap {
+        position: relative;
+      }
+
+      .rangeWrap::before,
+      .rangeWrap::after {
+        position: absolute;
+        top: calc(100% + 4px);
+        font-size: 10px;
+        color: rgba(190, 242, 255, 0.85);
+      }
+
+      .rangeWrap::before {
+        content: "LOCK";
+        left: 0;
+      }
+
+      .rangeWrap::after {
+        content: "KEY";
+        right: 0;
+      }
+
+      .rangeWrap {
+        padding-bottom: 16px;
+      }
+
+      progress {
+        width: 100%;
+        height: 14px;
+        border: 0;
+        border-radius: 999px;
+        overflow: hidden;
+      }
+
+      progress::-webkit-progress-bar {
+        background: rgba(148, 163, 184, 0.22);
+      }
+
+      progress::-webkit-progress-value {
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      }
+
+      progress::-moz-progress-bar {
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      }
+
+      button {
+        width: 100%;
+        padding: 12px;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+        border: 0;
+        border-radius: 12px;
+        background: linear-gradient(100deg, #1d4ed8, #2563eb 40%, #0ea5e9 90%);
+        color: white;
+        cursor: pointer;
+        transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
+        box-shadow:
+          0 12px 28px rgba(37, 99, 235, 0.5),
+          0 0 22px rgba(14, 165, 233, 0.45);
+        text-transform: none;
+        border: 1px solid rgba(147, 197, 253, 0.6);
+      }
+
+      button:hover:not(:disabled) {
+        transform: translateY(-1px);
+      }
+
+      button:active:not(:disabled) {
+        transform: translateY(1px);
+      }
+
+      button:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .small {
+        color: var(--text-muted);
+        font-size: 13px;
+        line-height: 1.45;
+        margin-bottom: 0;
+        border-top: 1px dashed rgba(125, 211, 252, 0.25);
+        margin-top: 18px;
+        padding-top: 12px;
+      }
+
+      code {
+        background: rgba(15, 23, 42, 0.9);
+        padding: 2px 6px;
+        border-radius: 4px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+      }
+
+      @media (max-width: 520px) {
+        .card {
+          padding: 18px;
+          border-radius: 14px;
+        }
+
+        .chip {
+          display: none;
+        }
+
+        #status::before,
+        #status::after {
+          font-size: 8px;
+          letter-spacing: 0.5px;
+        }
+      }
+
+      @keyframes lock-rotate {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      @keyframes scan {
+        0% {
+          transform: translateX(-120%);
+        }
+        60%,
+        100% {
+          transform: translateX(130%);
+        }
+      }
+
+      @keyframes drift {
+        0% {
+          transform: translateY(0) translateX(0);
+        }
+        50% {
+          transform: translateY(-10px) translateX(8px);
+        }
+        100% {
+          transform: translateY(0) translateX(0);
+        }
+      }
+
+      @keyframes spectrum-scan {
+        0% {
+          transform: translateX(-120%);
+        }
+        55%,
+        100% {
+          transform: translateX(130%);
+        }
+      }
+
+      @keyframes flat-pulse {
+        0%,
+        100% {
+          opacity: 0.7;
+          box-shadow: 0 0 8px rgba(34, 211, 238, 0.55);
+        }
+        50% {
+          opacity: 1;
+          box-shadow: 0 0 15px rgba(34, 211, 238, 0.85);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="titleRow">
+        <h1>Acoustic Wall</h1>
+        <span class="chip">Realtime Shield</span>
+      </div>
+      <div id="status" class="muted reticle">MUTED (Conf: 0%)</div>
+      <div class="spectrum" aria-hidden="true"></div>
+
+      <div class="row">
+        <div class="labelLine">
+          <label class="labelText" for="delayBar">Delay (Angle Offset)</label>
+          <span class="valueText" id="delayValue">0</span>
+        </div>
+        <progress id="delayBar" value="0" max="20"></progress>
+      </div>
+
+      <div class="row">
+        <div class="labelLine">
+          <label class="labelText" for="tolerance">Shield Sensitivity (Tolerance)</label>
+          <span class="valueText" id="toleranceValue">2</span>
+        </div>
+        <div class="rangeWrap">
+          <input id="tolerance" type="range" min="1" max="10" value="2" />
+        </div>
+      </div>
+
+      <div class="row">
+        <button id="startBtn">Start Microphone</button>
+      </div>
+
+      <p class="small">
+        This browser demo sends small stereo-like chunks to <code>/api/process</code> for
+        the same confidence logic as your desktop app.
+      </p>
+    </div>
+    <script src="/static/app.js"></script>
+  </body>
+  </html>
